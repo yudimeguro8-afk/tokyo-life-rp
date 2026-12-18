@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>TOKYO LIFE RP — Visual Preview 0.2</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090e18;color:#fff;font-family:system-ui,Arial;touch-action:none}
+canvas{display:block;width:100%;height:100%}#hud{position:fixed;inset:0;pointer-events:none}
+.glass{background:linear-gradient(135deg,#101b2be8,#10131bd9);border:1px solid #ffffff26;box-shadow:0 8px 28px #0006;backdrop-filter:blur(12px);border-radius:14px}
+#logo{position:absolute;top:12px;left:12px;padding:10px 14px;font-weight:900;letter-spacing:1.4px;font-size:14px}
+#logo small{display:block;font-size:9px;letter-spacing:2.5px;color:#f36b63;margin-top:2px}
+#info{position:absolute;right:12px;top:12px;padding:9px 13px;text-align:right;font-size:12px;line-height:1.6}
+#district{position:absolute;top:14px;left:50%;transform:translateX(-50%);padding:8px 14px;text-align:center;font-size:11px;letter-spacing:1px}
+#district b{font-size:13px;display:block}
+#bottom{position:absolute;left:12px;bottom:12px;padding:9px 12px;font-size:11px}
+#toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);padding:9px 14px;font-size:12px;white-space:nowrap}
+#controls{position:absolute;bottom:12px;right:12px;display:flex;gap:9px;align-items:end;pointer-events:auto}
+#steering{position:absolute;bottom:12px;left:12px;display:flex;gap:9px;pointer-events:auto}
+button{color:white;background:#17283ddd;border:1px solid #ffffff55;border-radius:15px;min-width:58px;height:57px;font-weight:800;font-size:12px;box-shadow:0 5px 15px #0007;touch-action:none}
+button:active{background:#d7463f}#gas{width:72px;height:72px;border-radius:50%;background:linear-gradient(145deg,#f05b50,#9d202a)}#brake{width:62px;height:62px;border-radius:50%}
+#change{height:48px;min-width:82px;font-size:10px}
+@media(orientation:portrait){#district{top:68px}#controls{gap:5px}button{min-width:47px;height:50px}#gas{width:62px;height:62px}#brake{width:55px;height:55px}#change{min-width:65px}}
+</style></head>
+<body><div id="hud">
+<div id="logo" class="glass">TOKYO LIFE RP <small>JAPAN OPEN WORLD • VISUAL PREVIEW 0.2</small></div>
+<div id="district" class="glass"><b>渋谷 SHIBUYA</b><span>東京都 • JAPAN</span></div>
+<div id="info" class="glass">¥ <b>12.000</b><br><span id="vehicle">SPORT BIKE</span> · <b id="speed">0</b> km/h</div>
+<div id="bottom" class="glass">◉ MODO LIVRE　　☀️ FIM DE TARDE</div>
+<div id="toast" class="glass">Protótipo visual — use os controles para pilotar</div>
+<div id="steering"><button id="left">◀</button><button id="right">▶</button></div>
+<div id="controls"><button id="change">TROCAR<br>VEÍCULO</button><button id="brake">FREIO</button><button id="gas">ACELERAR</button></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cb5c9);scene.fog=new THREE.FogExp2(0x9cb5c9,.0032);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,600);
+scene.add(new THREE.HemisphereLight(0xe6f3ff,0x45404a,2.1));
+const sun=new THREE.DirectionalLight(0xffe3c0,3.1);sun.position.set(-55,100,45);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const asphalt=mat(0x252a31,.96),concrete=mat(0x8c8c88),line=mat(0xe8e4d6),dark=mat(0x10151c),chrome=mat(0xaeb9c3,.26,.8),rubber=mat(0x101114),windowMat=new THREE.MeshStandardMaterial({color:0x7ca4b7,roughness:.2,metalness:.35,emissive:0x162b3c,emissiveIntensity:.25});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),mat(0x566653));ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
+function cube(parent,w,h,d,material,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function cyl(parent,rt,rb,h,material,x,y,z,seg=16){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),material);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+function plane(parent,w,h,material,x,y,z,ry=0){let o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material);o.position.set(x,y,z);o.rotation.y=ry;parent.add(o);return o}
+cube(scene,18,.12,500,asphalt,0,-.08,0);cube(scene,500,.12,18,asphalt,0,-.075,0);
+for(let s of [-1,1]){cube(scene,3,.28,500,concrete,s*10.6,.02,0);cube(scene,500,.28,3,concrete,0,.02,s*10.6)}
+// road markings
+for(let z=-240;z<240;z+=13)cube(scene,.16,.015,5,line,0,.0,z);
+for(let x of [-5.8,5.8])cube(scene,.13,.018,500,line,x,.0,0);
+for(let z of [-42,42,126,-126]){for(let i=-7;i<=7;i++)cube(scene,1.1,.025,7,line,i*1.25,.01,z)}
+// Deterministic city layout
+let seed=188;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const facades=[0x343e4b,0x555b64,0x756c68,0x4a5963,0x8b8175,0x39434e,0x686b70,0x9a8e80];
+const neon=['#ef3f65','#31b8d1','#f3b44b','#a78bfa'];
+function makeBuilding(x,z,w,d,h,idx){
+ let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ let color=facades[Math.floor(rnd()*facades.length)],body=cube(g,w,h,d,mat(color,.88),0,h/2,0);
+ cube(g,w+0.35,.5,d+0.35,mat(0x242a31),0,h+.25,0);
+ // facade vertical ribs
+ for(let xx=-w/2+.5;xx<w/2;xx+=Math.max(2,w/5))cube(g,.12,h-.8,.13,mat(0x252d37),xx,h/2, d/2+.08);
+ // repeated windows on street face and sides
+ for(let yy=2.2;yy<h-1;yy+=3.2)for(let xx=-w/2+1;xx<w/2-0.5;xx+=2.1){
+   let wm=(rnd()>.17)?windowMat:mat(0x26303b);
+   let win=cube(g,1.35,1.65,.055,wm,xx,yy,d/2+.075);
+   if(rnd()>.72)cube(g,1.45,.12,.09,mat(0xd5b783),xx,yy-.9,d/2+.1);
+ }
+ // storefront
+ cube(g,w*.82,2.3,.12,mat(0x18232d),0,1.35,d/2+.13);
+ for(let xx=-w/2+1;xx<w/2-1;xx+=1.8)cube(g,1.45,1.75,.06,windowMat,xx,1.25,d/2+.22);
+ if(idx%3===0){
+   let signMat=mat([0xc72d46,0x146c8a,0x403080,0x9b4d23][idx%4],.45);
+   cube(g,w*.75,1.1,.28,signMat,0,h*.63,d/2+.25);
+   cube(g,w*.75,.08,.3,mat(0xffffff),0,h*.63+.57,d/2+.28);
+ }
+ // rooftop detail
+ cube(g,w*.35,1.1,d*.3,mat(0x313943),0,h+.8,0);
+}
+for(let side of [-1,1])for(let z=-220;z<=220;z+=28){
+ let x=side*(19+rnd()*5),w=11+rnd()*7,d=18+rnd()*7,h=15+rnd()*48;
+ makeBuilding(x,z,w,d,h,Math.floor(rnd()*9));
+}
+for(let x=-220;x<=220;x+=32){if(Math.abs(x)<20)continue;makeBuilding(x,sideSign(x)*22,12,14,18+rnd()*30,Math.floor(rnd()*9))}
+function sideSign(x){return x%2?1:-1}
+// street lamps
+for(let side of [-1,1])for(let z=-210;z<=210;z+=32){let x=side*9.1;cyl(scene,.09,.12,5,mat(0x303942),x,2.5,z);let arm=cube(scene,1.2,.09,.09,mat(0x303942),x-side*.5,4.9,z);let lamp=cube(scene,.55,.12,.4,mat(0xffe5b0),x-side*.95,4.8,z);lamp.material.emissive=new THREE.Color(0xffc86b);lamp.material.emissiveIntensity=.4}
+// street trees in planters
+for(let side of [-1,1])for(let z=-200;z<=200;z+=48){let x=side*12.2;cube(scene,2,.55,2,mat(0x4a4b48),x,.28,z);cyl(scene,.22,.3,2.2,mat(0x59432e),x,1.5,z);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.5,1),mat(0x315b45));crown.position.set(x,3,z);crown.castShadow=true;scene.add(crown)}
+// overhead cables and distant skyline silhouettes
+for(let z=-180;z<180;z+=65){cyl(scene,.13,.13,9,mat(0x43464a),-12,4.5,z);cyl(scene,.13,.13,9,mat(0x43464a),12,4.5,z);cube(scene,24,.08,.08,mat(0x30343b),0,8.5,z)}
+// Tokyo sign panels
+function sign(text,x,y,z,color,rot=0){let c=document.createElement('canvas');c.width=512;c.height=128;let ctx=c.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,512,128);ctx.fillStyle='#fff';ctx.font='bold 62px sans-serif';ctx.textAlign='center';ctx.fillText(text,256,84);let tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;let o=plane(scene,10,2.5,new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide}),x,y,z,rot);return o}
+sign('渋谷 SHIBUYA',-8,8,-38,'#c62848');sign('TOKYO • 東京',8,10,45,'#173e65');sign('AKIHABARA',-9,7,95,'#1b7181');
+// vehicle rig
+const rider=new THREE.Group();scene.add(rider);
+const bike=new THREE.Group();rider.add(bike);
+function wheel(parent,x,y,z,r=.48,width=.22){let w=new THREE.Mesh(new THREE.CylinderGeometry(r,r,width,24),rubber);w.rotation.z=Math.PI/2;w.position.set(x,y,z);w.castShadow=true;parent.add(w);let hub=new THREE.Mesh(new THREE.CylinderGeometry(r*.38,r*.38,width*1.1,16),chrome);hub.rotation.z=Math.PI/2;hub.position.copy(w.position);parent.add(hub);return w}
+wheel(bike,0,.53,-1.35,.48);wheel(bike,0,.53,1.25,.48);
+cube(bike,.42,.46,1.2,mat(0xc52d37,.3,.25),0,1.05,-.05);
+let tank=new THREE.Mesh(new THREE.SphereGeometry(.42,20,16),mat(0xe13c45,.25,.25));tank.scale.set(.75,.55,1.15);tank.position.set(0,1.38,-.28);bike.add(tank);
+cube(bike,.42,.18,.8,dark,0,1.02,.72);cube(bike,.46,.16,.5,mat(0x1c222a),0,1.35,.83);
+cyl(bike,.08,.08,1.45,chrome,0,.98,-1.32,12).rotation.x=Math.PI/2;
+cube(bike,.08,.08,1.2,chrome,0,1.15,1.22);
+cube(bike,1.05,.09,.12,chrome,0,1.72,-.93);cube(bike,.25,.12,.25,mat(0xf5e6b7),0,1.55,-1.45);
+cube(bike,.28,.15,.22,mat(0xb9232e),0,1.2,1.48);
+for(let s of [-1,1]){cyl(bike,.08,.1,.8,chrome,s*.23,.85,.9,12).rotation.x=Math.PI/2;cube(bike,.08,.08,.5,mat(0x252a31),s*.4,1.02,-.25)}
+// rider body + helmet
+const jacket=mat(0x202b39),pants=mat(0x171b22),helmet=mat(0x171e2a,.25,.35);
+let torso=cube(bike,.62,.72,.4,jacket,0,2.05,.05);torso.rotation.x=-.25;
+let head=new THREE.Mesh(new THREE.SphereGeometry(.27,18,14),helmet);head.position.set(0,2.62,-.18);bike.add(head);
+for(let s of [-1,1]){let arm=cube(bike,.18,.62,.18,jacket,s*.38,1.95,-.48);arm.rotation.x=-.8;let leg=cube(bike,.2,.7,.22,pants,s*.22,1.35,.55);leg.rotation.x=.25}
+// car model
+const car=new THREE.Group();rider.add(car);car.visible=false;
+cube(car,2.05,.65,4.2,mat(0x17609c,.28,.35),0,.72,0);
+let cabin=cube(car,1.7,.8,2.15,glass,0,1.42,-.15);cabin.scale.set(1,1,1);
+cube(car,1.8,.13,1.25,mat(0x17609c,.3,.3),0,1.9,-.1);
+for(let s of [-1,1])for(let z of [-1.38,1.38]){wheel(car,s*.98,.48,z,.43,.2);cube(car,.08,.25,.65,mat(0xf4e7c9),s*1.04,.75,-2.12);cube(car,.08,.2,.65,mat(0xd73535),s*1.04,.72,2.12)}
+cube(car,1.7,.12,.1,mat(0x15191f),0,.48,-2.12);cube(car,1.7,.12,.1,mat(0x15191f),0,.48,2.12);
+rider.position.set(0,0,28);
+let speed=0,gas=false,brake=false,left=false,right=false,vehicle='MOTO';
+function bind(id,set){let e=document.getElementById(id);e.addEventListener('pointerdown',ev=>{ev.preventDefault();set(true)});['pointerup','pointercancel','pointerleave'].forEach(t=>e.addEventListener(t,()=>set(false)))}
+bind('gas',v=>gas=v);bind('brake',v=>brake=v);bind('left',v=>left=v);bind('right',v=>right=v);
+document.getElementById('change').onclick=()=>{vehicle=vehicle==='MOTO'?'CARRO':'MOTO';bike.visible=vehicle==='MOTO';car.visible=vehicle==='CARRO';document.getElementById('vehicle').textContent=vehicle==='MOTO'?'SPORT BIKE':'JDM COUPE';toast('Veículo: '+(vehicle==='MOTO'?'moto':'carro'))};
+let toastTimer;function toast(s){let e=document.getElementById('toast');e.textContent=s;e.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.style.display='none',2300)}
+const clock=new THREE.Clock();
+function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04);let max=vehicle==='MOTO'?42:34;
+ if(gas)speed=Math.min(max,speed+23*dt);else speed=Math.max(0,speed-4.5*dt);if(brake)speed=Math.max(0,speed-38*dt);
+ let turn=(right?1:0)-(left?1:0);rider.rotation.y-=turn*dt*(.55+speed/36);
+ let dir=new THREE.Vector3(Math.sin(rider.rotation.y),0,Math.cos(rider.rotation.y));rider.position.addScaledVector(dir,speed*dt*.38);
+ rider.position.x=THREE.MathUtils.clamp(rider.position.x,-180,180);rider.position.z=THREE.MathUtils.clamp(rider.position.z,-225,225);
+ let behind=new THREE.Vector3(0,5.5,vehicle==='MOTO'?10:12).applyAxisAngle(new THREE.Vector3(0,1,0),rider.rotation.y);
+ camera.position.lerp(rider.position.clone().add(behind),.075);camera.lookAt(rider.position.x,rider.position.y+1.1,rider.position.z);
+ document.getElementById('speed').textContent=Math.round(speed*3.1);renderer.render(scene,camera)}
+loop();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
+</script></body></html>
